@@ -316,6 +316,8 @@ class Packages():
             self.packages_["cppprogutils"] = self.__cppprogutils()
         if "restbed" in libsNeeded:
             self.packages_["restbed"] = self.__restbed()
+        if "asio" in libsNeeded:
+            self.packages_["asio"] = self.__asio()
         if "zlib-ng" in libsNeeded:
             self.packages_["zlib-ng"] = self.__zlibng()
         if "openblas" in libsNeeded:
@@ -437,10 +439,13 @@ class Packages():
     def __bamtools(self):
         url = 'https://github.com/nickjhathaway/bamtools.git'
         name = "bamtools"
-        buildCmd = "mkdir -p build && cd build && ZLIBADDFLAGS CC={CC} CXX={CXX} cmake -DCMAKE_INSTALL_PREFIX:PATH={local_dir} .. && make -j {num_cores} install"
+        buildCmd = "mkdir -p build && cd build && ZLIBADDFLAGS CC={CC} CXX={CXX} cmake -DCMAKE_PREFIX_PATH=JSONCPPPREFIX -DCMAKE_INSTALL_PREFIX:PATH={local_dir} .. && make -j {num_cores} install"
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v2.5.0")
         defaultZlibVersion = "1.3.1";
         zlibPack = self.__zlib()
+        # the bamtools command line tool links against jsoncpp, found through its install directory
+        defaultJsoncppVersion = "1.9.7"
+        jsoncppPack = self.__jsoncpp()
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
@@ -452,11 +457,12 @@ class Packages():
         else:
             refs = pack.getGitRefs(url)
             for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
-                pack.addVersion(url, ref, [LibNameVer("zlib", defaultZlibVersion)])
+                pack.addVersion(url, ref, [LibNameVer("zlib", defaultZlibVersion), LibNameVer("jsoncpp", defaultJsoncppVersion)])
                 zlibLdFlags = zlibPack.versions_[defaultZlibVersion].getLdFlags(self.dirMaster_.install_dir)
                 zlibIncFlags = zlibPack.versions_[defaultZlibVersion].getIncludeFlags(self.dirMaster_.install_dir)
                 zlibAddFlags = "LDFLAGS=\""+ zlibLdFlags + "\" CXXFLAGS=\""+ zlibIncFlags + "\""
-                pack.versions_[ref].cmd_ = buildCmd.replace("ZLIBADDFLAGS", zlibAddFlags)
+                jsoncppPrefix = Utils.shellquote(jsoncppPack.getLocalDir(defaultJsoncppVersion))
+                pack.versions_[ref].cmd_ = buildCmd.replace("ZLIBADDFLAGS", zlibAddFlags).replace("JSONCPPPREFIX", jsoncppPrefix)
                 pack.versions_[ref].libPath_ = os.path.join(pack.versions_[ref].libPath_,name)
                 pack.versions_[ref].includePath_ = os.path.join(pack.versions_[ref].includePath_,name)
             Utils.mkdir(os.path.join(self.dirMaster_.cache_dir, name))
@@ -570,6 +576,33 @@ class Packages():
             refs = pack.getGitRefs(url)
             for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
                 pack.addHeaderOnlyVersion(url, ref)
+            Utils.mkdir(os.path.join(self.dirMaster_.cache_dir, name))
+            with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'wb') as output:
+                pickle.dump(pack, output, pickle.HIGHEST_PROTOCOL)
+        return pack
+
+    def __asio(self):
+        '''standalone (non-boost) asio, header only. restbed 5.0 and above need it, since they no longer bundle it.
+        The headers are in asio/include inside the repo, so the include path points there.
+        restbed 4.x bundles its own asio 1.18.2 and can't use asio 1.33 or newer, which removed asio::io_service'''
+        url = 'https://github.com/chriskohlhoff/asio.git'
+        name = "asio"
+        buildCmd = ""
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "asio-1-39-0")
+        if self.args.noInternet:
+            with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
+                pack = pickle.load(inputPkl)
+                pack.defaultBuildCmd_ = buildCmd
+        elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
+            with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
+                    pack = pickle.load(inputPkl)
+                    pack.defaultBuildCmd_ = buildCmd
+        else:
+            refs = pack.getGitRefs(url)
+            for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
+                pack.addHeaderOnlyVersion(url, ref)
+                # the repo is cloned to local/asio/<ver>/asio, and its headers are in asio/include within it
+                pack.versions_[ref].includePath_ = os.path.join(name, ref, name, "asio", "include")
             Utils.mkdir(os.path.join(self.dirMaster_.cache_dir, name))
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'wb') as output:
                 pickle.dump(pack, output, pickle.HIGHEST_PROTOCOL)
@@ -1032,13 +1065,25 @@ class Packages():
 
 
 
+    # the asio version restbed 5 and above are built with (and their users compile with); tested with restbed 5.0.0
+    restbed5AsioVersion = "asio-1-39-0"
+
+    @staticmethod
+    def restbedIsVersion5OrLater(ref):
+        '''restbed 5.0.0 (Feb 2026) dropped its git submodules (including asio) and needs a C++23 compiler to build.
+        The master branch has been 5.x since then'''
+        if "master" == ref:
+            return True
+        allFloats = re.findall(r"[+-]? *(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", ref)
+        return len(allFloats) >= 1 and float(allFloats[0]) >= 5
+
     def __restbed(self):
         name = "restbed"
         url = "https://github.com/Corvusoft/restbed.git"
         if not Utils.isMac():
-            buildCmd = """git submodule init && git submodule update && sed -i 's/CMAKE_CXX_FLAGS}} -stdlib=libc++/CMAKE_CXX_FLAGS}}/g' cmake/build_configuration.cmake && mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTS=NO -DBUILD_EXAMPLES=NO -DBUILD_SSL=NO -DBUILD_SHARED=YES -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
+            buildCmd = """git submodule init && git submodule update && sed -i 's/CMAKE_CXX_FLAGS}} -stdlib=libc++/CMAKE_CXX_FLAGS}}/g' cmake/build_configuration.cmake && mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTS=NO -DBUILD_EXAMPLES=NO -DBUILD_SSL=NO -DBUILD_SHARED=YES -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
         else:
-            buildCmd = """git submodule init && git submodule update &&                                                                                                    mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTS=NO -DBUILD_EXAMPLES=NO -DBUILD_SSL=NO -DBUILD_SHARED=YES -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
+            buildCmd = """git submodule init && git submodule update &&                                                                                                    mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTS=NO -DBUILD_EXAMPLES=NO -DBUILD_SSL=NO -DBUILD_SHARED=YES -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
 
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "4.0")
         if self.args.noInternet:
@@ -1054,9 +1099,16 @@ class Packages():
             for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
                 pack.addVersion(url, ref)
                 pack.versions_[ref].libPath_ = pack.versions_[ref].libPath_ + "rary"
-                allFloats = re.findall(r"[+-]? *(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", ref)
-                if len(allFloats) >= 1 and float(allFloats[0]) >= 4.5:
-                    pack.versions_[ref].cmd_ = """git submodule init && git submodule update &&                                                                                                    mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTS=NO -DBUILD_EXAMPLES=NO -DBUILD_SSL=NO -DBUILD_SHARED=YES -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
+                if self.restbedIsVersion5OrLater(ref):
+                    # restbed 5 no longer has git submodules, it needs a standalone asio (a header only package here) and,
+                    # since its public headers include asio, so do the projects using restbed, which they get through depends_.
+                    # restbed 5 also no longer defaults CMAKE_INSTALL_LIBDIR to library
+                    pack.versions_[ref].depends_ = [LibNameVer("asio", self.restbed5AsioVersion)]
+                    pack.versions_[ref].cmd_ = """mkdir -p build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=NO -DBUILD_SSL=NO -Dasio_INCLUDE={external}/local/asio/""" + self.restbed5AsioVersion + """/asio/asio/include -DCMAKE_INSTALL_LIBDIR=library -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
+                else:
+                    allFloats = re.findall(r"[+-]? *(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", ref)
+                    if len(allFloats) >= 1 and float(allFloats[0]) >= 4.5:
+                        pack.versions_[ref].cmd_ = """git submodule init && git submodule update &&                                                                                                    mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_TESTS=NO -DBUILD_EXAMPLES=NO -DBUILD_SSL=NO -DBUILD_SHARED=YES -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
             Utils.mkdir(os.path.join(self.dirMaster_.cache_dir, name))
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'wb') as output:
                 pickle.dump(pack, output, pickle.HIGHEST_PROTOCOL)
@@ -2022,6 +2074,7 @@ class Setup:
                        "bcftools": self.bcftools,
                        "hts": self.hts,
                        "restbed": self.restbed,
+                       "asio": self.asio,
                        "unqlite": self.unqlite,
                        "eigen": self.eigen,
                        "glpk": self.glpk,
@@ -2716,7 +2769,47 @@ class Setup:
         self.__defaultBuild("hts", version)
 
     def restbed(self, version):
+        # restbed 5+ versions are the ones set up to depend on asio. Check that rather than the version string,
+        # which is a commit hash when a commit is given
+        if any("asio" == dep.name for dep in self.__package("restbed").versions_[version].depends_):
+            self.__checkCxxCanBuildRestbed5(version)
         self.__defaultBuild("restbed", version)
+
+    def __checkCxxCanBuildRestbed5(self, version):
+        '''restbed 5 builds itself as C++23 and uses std::ranges::to and floating point std::format.
+        Projects using restbed can stay C++17 (its headers only need C++17), but the compiler that builds restbed has
+        to have these, so check first to give a clear error instead of one from deep inside the restbed build'''
+        import shlex
+        src = """
+#include <cstddef>
+#include <format>
+#include <ranges>
+#include <string>
+#include <vector>
+int main() {
+  std::string s = std::format("{}/{:.1f}", "HTTP", 1.1);
+  auto b = s | std::views::transform([](char c) { return static_cast<std::byte>(c); }) | std::ranges::to<std::vector<std::byte>>();
+  return b.empty() ? 1 : 0;
+}
+"""
+        try:
+            proc = subprocess.run(shlex.split(self.CXX) + ["-std=c++23", "-fsyntax-only", "-x", "c++", "-"],
+                                  input=src, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  universal_newlines=True, timeout=120)
+            ok, output = (proc.returncode == 0), proc.stdout
+        except (OSError, subprocess.SubprocessError) as e:
+            ok, output = False, str(e)
+        if not ok:
+            compVersion = genHelper.compilerVersion(self.CXX)
+            msg = "restbed:" + version + " needs a C++23 compiler with std::ranges::to and floating point std::format, and a test compile with " + \
+                  self.CXX + (" (" + compVersion + ")" if compVersion else "") + " failed.\n" + \
+                  "That means g++ 14 or newer, or on macOS Apple clang 16 or newer (Xcode 16+) with MACOSX_DEPLOYMENT_TARGET unset or 13.3 or newer.\n" + \
+                  "Use another compiler with --CXX, or use restbed:4.8, which builds as C++14.\n" + \
+                  "First compiler errors:\n" + genHelper.firstCompilerErrors(output)
+            raise Exception(msg)
+
+    def asio(self, version):
+        self.__defaultBuild("asio", version)
 
     def unqlite(self, version):
         self.__defaultBuild("unqlite", version)
@@ -2772,10 +2865,27 @@ class Setup:
             shutil.rmtree(os.path.join(self.dirMaster_.base_dir, "temp"))
         print ("Now run \"./setup.py --compfile compfile.mk --outMakefile makefile-common.mk --noInternet\" to build libraries")
 
+    def needsCmake(self):
+        """True if a package that will be built has cmake in its build command"""
+        for setUpNeeded in self.setUpsNeeded:
+            if setUpNeeded.name not in self.packages_.packages_:
+                continue
+            if not self.args.forceUpdate and self.packages_.isInstalled(setUpNeeded):
+                continue
+            pack = self.packages_.packages_[setUpNeeded.name]
+            packVer = pack.versions_.get(setUpNeeded.version)
+            cmd = packVer.cmd_ if packVer is not None and packVer.cmd_ else pack.defaultBuildCmd_
+            if "cmake" in cmd:
+                return True
+        return False
+
     def externalChecks(self):
         ccWhich = Utils.which(self.CC)
         cxxWhich = Utils.which(self.CXX)
-        cmakeWhich = Utils.which("cmake")
+        # look for cmake only when a package being built uses it and cmake isn't one of the packages being built
+        cmakeWhich = True
+        if "cmake" not in self.packages_.packages_ and self.needsCmake():
+            cmakeWhich = Utils.which("cmake")
         gitWhich = Utils.which("git")
         failure = False;
         if not ccWhich or not cxxWhich or not cmakeWhich or not gitWhich:
@@ -2795,18 +2905,13 @@ class Setup:
                     print("Can supply another c++ compiler by using -CXX [option] or by defining bash environmental CXX ")
                 print("")
                 failure = True
-            if not cmakeWhich and "cmake" not in self.packages_.packages_:
+            if not cmakeWhich:
                 failure = True
-                print(CT.boldRed("Could not find " + CT.purple + "cmake"))
+                print(CT.boldRed("Could not find " + CT.purple + "cmake") + CT.boldRed(", which is needed to build some of the requested libraries"))
                 if Utils.isMac():
-                    print("If you have brew, you can install via, brew update && brew install cmake, otherwise you can follow instructions from http://www.cmake.org/install/")
-
+                    print("If you have brew, you can install via, brew install cmake, otherwise see https://cmake.org/download/")
                 else:
-                    print("On ubuntu to install latest cmake do the following")
-                    print("sudo add-apt-repository ppa:george-edison55/cmake-3.x")
-                    print("sudo apt-get update")
-                    print("sudo apt-get install cmake")
-                    print("or if you have linuxbrew, brew install cmake")
+                    print("On ubuntu: sudo apt-get install cmake, or with linuxbrew: brew install cmake, or with conda/mamba: mamba install cmake")
             if not gitWhich:
                 failure = True
                 print ("Can't find commandline tool git")
