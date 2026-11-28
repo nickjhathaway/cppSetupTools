@@ -18,6 +18,19 @@ LibNameVerCommit = namedtuple("LibNameVerCommit", 'name version commit')
 GitRefs = namedtuple("GitRefs", "branches tags")
 
 
+class PackageCacheUnpickler(pickle.Unpickler):
+    """Loads the pickled package caches, finding this file's classes whether the cache was written with this file run
+    as a script (module __main__) or imported as a module (module setup), e.g. by a project's setup.py"""
+    def find_class(self, module, name):
+        if module in ("__main__", "setup") and name in globals():
+            return globals()[name]
+        return super().find_class(module, name)
+
+
+def loadPackageCache(inputPkl):
+    return PackageCacheUnpickler(inputPkl).load()
+
+
 class LibDirMaster():
     def __init__(self,externalLoc):
         self.base_dir = os.path.abspath(externalLoc); #top dir to hold tars,build, local directories
@@ -373,11 +386,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "master")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -398,11 +411,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "RELEASE_0_8_1")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -420,11 +433,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "v3.12.0")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -448,11 +461,11 @@ class Packages():
         jsoncppPack = self.__jsoncpp()
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -477,11 +490,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1.8.3")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -566,11 +579,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "v0.1")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -591,11 +604,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "asio-1-39-0")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -615,11 +628,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "v1.3.3")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -639,11 +652,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "v3.7.1")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -688,11 +701,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "8.200.0")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -713,11 +726,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1.3.3")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -774,11 +787,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "3.7.2")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -812,11 +825,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "curl-7_56_1")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -848,12 +861,12 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v5.3")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "v5.3"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "v5.3"
         else:
@@ -871,12 +884,12 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v2.3.2")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "v2.3.2"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "v2.3.2"
         else:
@@ -896,12 +909,12 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v2.5.5")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "v2.5.5"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "v2.5.5"
         else:
@@ -922,12 +935,12 @@ class Packages():
         zlibPack = self.__zlib()
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "1.2.11"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
                 pack.defaultVersion_ = "1.2.11"
         else:
@@ -1001,11 +1014,11 @@ class Packages():
 
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1025,11 +1038,11 @@ class Packages():
 
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1048,11 +1061,11 @@ class Packages():
 
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1088,11 +1101,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "4.0")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1178,11 +1191,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1.3")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1250,11 +1263,11 @@ class Packages():
         #pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1275,11 +1288,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1312,11 +1325,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1335,11 +1348,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1358,11 +1371,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1381,11 +1394,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1404,11 +1417,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1427,11 +1440,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1450,11 +1463,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1475,11 +1488,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1498,11 +1511,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1521,11 +1534,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1544,11 +1557,11 @@ class Packages():
         pack.njhProject_ = True
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                    pack = pickle.load(inputPkl)
+                    pack = loadPackageCache(inputPkl)
                     pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1704,11 +1717,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1_60_0")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
@@ -1776,11 +1789,11 @@ class Packages():
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1_75_0")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
+                pack = loadPackageCache(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
         else:
             refs = pack.getGitRefs(url)
