@@ -26,8 +26,9 @@ if [ "$(uname -s)" = Darwin ] && $CXX --version 2>&1 | grep -qi clang; then
 fi
 
 mkdir -p objs
+export CXX OMP_CFLAGS
 sed -n 's/.*ClCompile Include="\([^"]*\)".*/\1/p' muscle.vcxproj |
-  xargs -P "$NUM_CORES" -I @ sh -c "$CXX -O3 -DNDEBUG $OMP_CFLAGS -c @ -o objs/\$(basename @ .cpp).o"
+  xargs -P "$NUM_CORES" -n 1 sh -c '$CXX -O3 -DNDEBUG $OMP_CFLAGS -c "$1" -o "objs/$(basename "$1" .cpp).o"' _
 $CXX -O3 objs/*.o -o muscle $OMP_LIBS -lpthread
 
 mkdir -p "$INSTALL_DIR/bin"
