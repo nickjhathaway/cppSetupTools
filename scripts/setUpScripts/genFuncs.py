@@ -193,22 +193,46 @@ int main() {
         return cmd
 
 
+    # the start of a project's setup.py and configure.py: makes sure the cppSetupTools git submodule is checked out
+    setupToolsSubmoduleCheck = """import os, subprocess, sys
+
+projectDir = os.path.dirname(os.path.abspath(__file__))
+setupToolsDir = os.path.join(projectDir, "cppSetupTools")
+if not os.path.exists(os.path.join(setupToolsDir, "setup.py")):
+    if not os.path.exists(os.path.join(projectDir, ".git")):
+        sys.exit("cppSetupTools is missing; it is a git submodule, so get this project with: git clone --recursive <url>")
+    subprocess.run(["git", "submodule", "update", "--init", "cppSetupTools"], cwd=projectDir, check=True)
+"""
+
+    @staticmethod
+    def mkSetupFileStr():
+        """a project's setup.py, which runs cppSetupTools/setup.py"""
+        return "#!/usr/bin/env python3\n" + genHelper.setupToolsSubmoduleCheck + """sys.path.insert(0, setupToolsDir)
+from setup import SetupRunner
+
+if __name__ == "__main__":
+    SetupRunner.runSetup()
+"""
+
+    @staticmethod
+    def setupToolsScriptsPathStr():
+        """the lines a project's configure.py uses to find the cppSetupTools scripts"""
+        return genHelper.setupToolsSubmoduleCheck + """sys.path.append(os.path.join(setupToolsDir, "scripts", "pyUtils"))
+sys.path.append(os.path.join(setupToolsDir, "scripts", "setUpScripts"))
+"""
+
     @staticmethod
     def mkConfigFileStr(name, libs):
-        ret = """#!/usr/bin/env python2
-import shutil, os, argparse, sys, stat
-sys.path.append("scripts/pyUtils")
-sys.path.append("scripts/setUpScripts")
-from utils import Utils
+        """a project's configure.py"""
+        return "#!/usr/bin/env python3\n" + genHelper.setupToolsScriptsPathStr() + """from utils import Utils
 from genFuncs import genHelper
 
 def main():
-    name = "{name}"
-    libs = "{libs}"
+    name = "NAME"
+    libs = "LIBS"
     args = genHelper.parseNjhConfigureArgs()
     cmd = genHelper.mkConfigCmd(name, libs, sys.argv)
     Utils.run(cmd)
 
 main()
-""".format(name = name, libs = libs)
-        return ret
+""".replace("NAME", name).replace("LIBS", libs)

@@ -17,7 +17,7 @@ if [ -z "$VERSION" ]; then
   VERSION=$(for p in MAJOR MINOR BUILD; do sed -n "s/^set( *BamTools_VERSION_$p *\([0-9]*\) *)/\1/p" CMakeLists.txt; done | paste -sd. -)
 fi
 IFS=. read -r VERSION_MAJOR VERSION_MINOR VERSION_BUILD <<< "$VERSION"
-CXXFLAGS="-std=c++11 -O3 -DNDEBUG -Wall -D_FILE_OFFSET_BITS=64 -fPIC -Isrc $EXTRA_FLAGS"
+CXXFLAGS="-std=c++17 -O3 -DNDEBUG -Wall -D_FILE_OFFSET_BITS=64 -fPIC -Isrc $EXTRA_FLAGS"
 
 compile() { # compile OBJDIR FLAGS FILES...
   export CXX OBJ_DIR="$1" COMPILE_FLAGS="$CXXFLAGS $2"
@@ -57,8 +57,8 @@ else
     echo "bamtools has no bundled jsoncpp, give the jsoncpp install directory as the fifth argument" >&2
     exit 1
   fi
-  # compiled as C++17 to match the C++17 jsoncpp build from setup.py, linked against its static library
-  TOOLKIT_FLAGS="-std=c++17 -I$JSONCPP_DIR/include"
+  # linked against its static library
+  TOOLKIT_FLAGS="-I$JSONCPP_DIR/include"
   JSONCPP_LIBS="$JSONCPP_DIR/lib/libjsoncpp.a"
 fi
 compile build/utils "-DBAMTOOLS_UTILS_LIBRARY -Isrc/api $TOOLKIT_FLAGS" src/utils/*.cpp
