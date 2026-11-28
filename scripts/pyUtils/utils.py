@@ -118,8 +118,15 @@ class Utils:
         just a size check but fairly likely not to be the same for a difference """
         fn = url.split('/')[-1]
         out_fnp = os.path.join(d, fn)
-        net_file_size = int(urllib.request.urlopen(url).info()['Content-Length'])
-        if os.path.exists(out_fnp):
+        info = urllib.request.urlopen(url).info()
+        # a dead mirror can answer 200 with a web page (e.g. boostorg.jfrog.io's "reactivate server" page),
+        # which would otherwise be saved as the tarball and only fail later, confusingly, at untar
+        if info.get_content_type() == "text/html":
+            raise Exception("Downloading " + url + " returned a web page instead of a file, the download link is probably dead")
+        # some servers (GitHub/GitLab archive links) don't send a Content-Length
+        net_file_size = int(info['Content-Length']) if info['Content-Length'] else None
+        # without a size to compare against, download again rather than risk keeping a partial file
+        if os.path.exists(out_fnp) and net_file_size is not None:
             fn_size = os.path.getsize(out_fnp)
             if fn_size == net_file_size:
                 print("skipping download of", CT.boldGreen(fn))

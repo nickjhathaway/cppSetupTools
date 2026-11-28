@@ -576,7 +576,7 @@ class Packages():
         return pack
 
     def __catch(self):
-        url = 'https://github.com/philsquared/Catch.git'
+        url = 'https://github.com/catchorg/Catch2.git'
         name = "catch"
         buildCmd = ""
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git-headeronly", "v1.3.3")
@@ -636,16 +636,16 @@ class Packages():
                 """
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "3.4.0")
-        pack.versions_["3.4.0"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.4.0.tar.gz", "3.4.0", self.dirMaster_)
-        pack.versions_["3.3.3"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.3.3.tar.gz", "3.3.3", self.dirMaster_)
-        pack.versions_["3.3.2"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.3.2.tar.gz", "3.3.2", self.dirMaster_)
-        pack.versions_["3.3.0"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.3.0.tar.gz", "3.3.0", self.dirMaster_)
-        pack.versions_["3.2.4"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.2.4.tar.gz", "3.2.4", self.dirMaster_)
-        pack.versions_["3.2.3"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.2.3.tar.gz", "3.2.3", self.dirMaster_)
-        pack.versions_["3.2.2"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.2.2.tar.gz", "3.2.2", self.dirMaster_)
-        pack.versions_["3.2.1"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.2.1.tar.gz", "3.2.1", self.dirMaster_)
-        pack.versions_["3.2.0"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.2.0.tar.gz", "3.2.0", self.dirMaster_)
-        pack.versions_["3.1.3"] = CPPLibPackageVersionR("R", "http://baileylab.brown.edu/sourceCodes/R/R-3.1.3.tar.gz", "3.1.3", self.dirMaster_)
+        pack.versions_["3.4.0"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.4.0.tar.gz", "3.4.0", self.dirMaster_)
+        pack.versions_["3.3.3"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.3.3.tar.gz", "3.3.3", self.dirMaster_)
+        pack.versions_["3.3.2"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.3.2.tar.gz", "3.3.2", self.dirMaster_)
+        pack.versions_["3.3.0"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.3.0.tar.gz", "3.3.0", self.dirMaster_)
+        pack.versions_["3.2.4"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.2.4.tar.gz", "3.2.4", self.dirMaster_)
+        pack.versions_["3.2.3"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.2.3.tar.gz", "3.2.3", self.dirMaster_)
+        pack.versions_["3.2.2"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.2.2.tar.gz", "3.2.2", self.dirMaster_)
+        pack.versions_["3.2.1"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.2.1.tar.gz", "3.2.1", self.dirMaster_)
+        pack.versions_["3.2.0"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.2.0.tar.gz", "3.2.0", self.dirMaster_)
+        pack.versions_["3.1.3"] = CPPLibPackageVersionR("R", "https://cran.r-project.org/src/base/R-3/R-3.1.3.tar.gz", "3.1.3", self.dirMaster_)
         return pack
 
     def __armadillo(self):
@@ -705,7 +705,7 @@ class Packages():
         buildCmd = """mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "3.3.1")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/eigen/eigen-3.3.1.tar.bz2", "3.3.1")
+        pack.addVersion("https://gitlab.com/libeigen/eigen/-/archive/3.3.1/eigen-3.3.1.tar.bz2", "3.3.1")
         pack.versions_["3.3.1"].libPath_ = "";
         pack.versions_["3.3.1"].includePath_ = os.path.join(joinNameVer(pack.versions_["3.3.1"].nameVer_), "include", "eigen3")
         return pack
@@ -715,7 +715,7 @@ class Packages():
         buildCmd = """mkdir build && cd build && CC={CC} CXX={CXX} cmake -DCMAKE_INSTALL_PREFIX={local_dir} .. && make install -j {num_cores}"""
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "3.7.0")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/lapack/lapack-3.7.0.tar.gz", "3.7.0")
+        pack.addVersion("https://www.netlib.org/lapack/lapack-3.7.0.tgz", "3.7.0")
         return pack
 
 
@@ -727,7 +727,7 @@ class Packages():
             && make -j {num_cores} install"""
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "4.61")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/glpk/glpk-4.61.tar.gz", "4.61")
+        pack.addVersion("https://ftp.gnu.org/gnu/glpk/glpk-4.61.tar.gz", "4.61")
         return pack
 
     def __cmake(self):
@@ -802,7 +802,7 @@ class Packages():
             && make -j {num_cores} install"""
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "3.10.3")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/atlas/atlas3.10.3.tar.gz", "3.10.3")
+        pack.addVersion("https://downloads.sourceforge.net/project/math-atlas/Stable/3.10.3/atlas3.10.3.tar.bz2", "3.10.3")
         return pack
 
     def __muscle(self):
@@ -905,14 +905,15 @@ class Packages():
         name = "pigz"
         buildCmd = "CC={CC} CXX={CXX} make -j {num_cores} && mkdir -p {local_dir}/bin && cp pigz unpigz {local_dir}/bin/"
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "2.3.4")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/pigz/pigz-2.3.4.tar.gz", "2.3.4")
+        pack.addVersion("https://zlib.net/pigz/fossils/pigz-2.3.4.tar.gz", "2.3.4")
         return pack
 
     def __lastz(self):
         name = "lastz"
         buildCmd = "sed -i.bak 's/-Werror//g' src/Makefile && CC={CC} CXX={CXX} make -j {num_cores} && mkdir -p {local_dir}/bin && cp src/lastz src/lastz_D {local_dir}/bin/"
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "1.03.73")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/lastz/lastz-1.03.73.tar.gz", "1.03.73")
+        # 1.03.73 is no longer published anywhere (its old baileylab.brown.edu and bx.psu.edu homes are gone)
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "1.04.52")
+        pack.addVersion("https://github.com/lastz/lastz/archive/refs/tags/1.04.52.tar.gz", "1.04.52")
         return pack
 
     def __samtools(self):
@@ -942,7 +943,7 @@ class Packages():
         name = "bcftools"
         buildCmd = "CC={CC} CXX={CXX} && make prefix={local_dir} -j {num_cores} && make prefix={local_dir} install "
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "1.3.1")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/bcftools/bcftools-1.3.1.tar.bz2", "1.3.1")
+        pack.addVersion("https://github.com/samtools/bcftools/releases/download/1.3.1/bcftools-1.3.1.tar.bz2", "1.3.1")
         return pack
 
     def __hts(self):
@@ -963,7 +964,7 @@ class Packages():
 
     def __zlibng(self):
         name = "zlib-ng"
-        url = "https://github.com/Dead2/zlib-ng"
+        url = "https://github.com/zlib-ng/zlib-ng"
         buildCmd = "CC={CC} CXX={CXX} && ./configure --prefix={local_dir} && make -j {num_cores} && make install -j {num_cores}"
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "develop")
 
@@ -987,7 +988,7 @@ class Packages():
 
     def __openblas(self):
         name = "openblas"
-        url = "https://github.com/xianyi/OpenBLAS.git"
+        url = "https://github.com/OpenMathLib/OpenBLAS.git"
         buildCmd = "CC={CC} CXX={CXX} && make PREFIX={local_dir} -j {num_cores} && make install PREFIX={local_dir} -j {num_cores}"
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "develop")
 
@@ -1113,7 +1114,7 @@ class Packages():
             && make -j {num_cores} install"""
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "5.25")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/libmagic/file-5.25.tar.gz", "5.25")
+        pack.addVersion("https://astron.com/pub/file/file-5.25.tar.gz", "5.25")
         return pack
 
     def __zlib(self):
@@ -1154,10 +1155,10 @@ class Packages():
             && make -j {num_cores} install"""
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "2.2.1")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/mathgl/mathgl-2.2.1.tar.gz", "2.2.1")
+        pack.addVersion("https://downloads.sourceforge.net/project/mathgl/mathgl/mathgl%202.2.1/mathgl-2.2.1.tar.gz", "2.2.1")
         pack.versions_["2.2.1"].includePath_ = os.path.join(pack.versions_["2.2.1"].includePath_,"mgl2")
         pack.versions_["2.2.1"].altLibName_ = "mgl"
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/mathgl/mathgl-2.3.4.tar.gz", "2.3.4")
+        pack.addVersion("https://downloads.sourceforge.net/project/mathgl/mathgl/mathgl%202.3.4/mathgl-2.3.4.tar.gz", "2.3.4")
         pack.versions_["2.3.4"].includePath_ = os.path.join(pack.versions_["2.3.4"].includePath_,"mgl2")
         pack.versions_["2.3.4"].altLibName_ = "mgl"
         return pack
@@ -1169,7 +1170,7 @@ class Packages():
             buildCmd += " && install_name_tool -change libbooster.0.dylib {local_dir}/lib/libbooster.0.dylib {local_dir}/lib/libcppcms.1.dylib"
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "1.0.5")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/cppcms/cppcms-1.0.5.tar.bz2", "1.0.5")
+        pack.addVersion("https://downloads.sourceforge.net/project/cppcms/cppcms/1.0.5/cppcms-1.0.5.tar.bz2", "1.0.5")
         pack.versions_["1.0.5"].additionalLdFlags_ = ["-lbooster"]
         return pack
 
@@ -1177,7 +1178,7 @@ class Packages():
         name = "dlib"
         buildCmd = "mkdir {local_dir} && cp -a * {local_dir}/"
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "18.7")
-        pack.addVersion("http://freefr.dl.sourceforge.net/project/dclib/dlib/v18.7/dlib-18.7.tar.bz2", "18.7")
+        pack.addVersion("https://downloads.sourceforge.net/project/dclib/dlib/v18.7/dlib-18.7.tar.bz2", "18.7")
         pack.versions_["18.7"].includePath_ = joinNameVer(pack.versions_["18.7"].nameVer_)
         pack.versions_["18.7"].libPath_ = ""
         return pack
@@ -1561,37 +1562,37 @@ class Packages():
                      """
         buildCmd = " ".join(buildCmd.split())
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "1_60_0")
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/boost/boost_1_58_0.tar.bz2", "1_58_0")
+        pack.addVersion("https://archives.boost.io/release/1.58.0/source/boost_1_58_0.tar.bz2", "1_58_0")
         pack.versions_["1_58_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_58_0"].libName_ = ""
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/boost/boost_1_59_0.tar.bz2", "1_59_0")
+        pack.addVersion("https://archives.boost.io/release/1.59.0/source/boost_1_59_0.tar.bz2", "1_59_0")
         pack.versions_["1_59_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_59_0"].libName_ = ""
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/boost/boost_1_60_0.tar.bz2", "1_60_0")
+        pack.addVersion("https://archives.boost.io/release/1.60.0/source/boost_1_60_0.tar.bz2", "1_60_0")
         pack.versions_["1_60_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_60_0"].libName_ = ""
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/boost/boost_1_62_0.tar.bz2", "1_62_0")
+        pack.addVersion("https://archives.boost.io/release/1.62.0/source/boost_1_62_0.tar.bz2", "1_62_0")
         pack.versions_["1_62_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_62_0"].libName_ = ""
-        pack.addVersion("http://baileylab.brown.edu/sourceCodes/boost/boost_1_70_0.tar.bz2", "1_70_0")
+        pack.addVersion("https://archives.boost.io/release/1.70.0/source/boost_1_70_0.tar.bz2", "1_70_0")
         pack.versions_["1_70_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_70_0"].libName_ = ""
-        pack.addVersion("https://boostorg.jfrog.io/artifactory/main/release/1.74.0/source/boost_1_74_0.tar.bz2", "1_74_0")
+        pack.addVersion("https://archives.boost.io/release/1.74.0/source/boost_1_74_0.tar.bz2", "1_74_0")
         pack.versions_["1_74_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_74_0"].libName_ = ""
-        pack.addVersion("https://boostorg.jfrog.io/artifactory/main/release/1.75.0/source/boost_1_75_0.tar.bz2", "1_75_0")
+        pack.addVersion("https://archives.boost.io/release/1.75.0/source/boost_1_75_0.tar.bz2", "1_75_0")
         pack.versions_["1_75_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_75_0"].libName_ = ""
-        pack.addVersion("https://boostorg.jfrog.io/artifactory/main/release/1.76.0/source/boost_1_76_0.tar.bz2", "1_76_0")
+        pack.addVersion("https://archives.boost.io/release/1.76.0/source/boost_1_76_0.tar.bz2", "1_76_0")
         pack.versions_["1_76_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_76_0"].libName_ = ""
-        pack.addVersion("https://boostorg.jfrog.io/artifactory/main/release/1.77.0/source/boost_1_77_0.tar.bz2", "1_77_0")
+        pack.addVersion("https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.bz2", "1_77_0")
         pack.versions_["1_77_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_77_0"].libName_ = ""
-        pack.addVersion("https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0.tar.bz2", "1_78_0")
+        pack.addVersion("https://archives.boost.io/release/1.78.0/source/boost_1_78_0.tar.bz2", "1_78_0")
         pack.versions_["1_78_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_78_0"].libName_ = ""
-        pack.addVersion("https://boostorg.jfrog.io/artifactory/main/release/1.79.0/source/boost_1_79_0.tar.bz2", "1_79_0")
+        pack.addVersion("https://archives.boost.io/release/1.79.0/source/boost_1_79_0.tar.bz2", "1_79_0")
         pack.versions_["1_79_0"].additionalLdFlags_ = ["-lboost_system", "-lboost_filesystem"]
         pack.versions_["1_79_0"].libName_ = ""
         return pack
