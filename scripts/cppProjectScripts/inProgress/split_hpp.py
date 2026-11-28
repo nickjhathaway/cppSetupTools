@@ -18,16 +18,13 @@ class.*\};)
 
     with open(fnp, 'w') as f:
         f.write(header)
-        f.write('\n\n#ifndef NOT_HEADER_ONLY\n')
-        f.write('   #include "' + fn_cpp + '"\n')
-        f.write('#endif\n')
     with open(fn + ".cpp", 'w') as f:
         f.write('#include "' + os.path.basename(fnp) + '"\n')
         f.write(cpp)
 
 #d = os.path.dirname(os.path.abspath(__file__))
 #d = os.path.join(d, "../")
-d = "/home/mjp//bib-cpp"
+d = "/home/mjp//njh-cpp"
 src_folders = glob.glob("{d}/src".format(d=d))
 
 for path in src_folders:

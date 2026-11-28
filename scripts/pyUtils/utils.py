@@ -1,8 +1,8 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
-"purcaro@gmail.com"
 
-import urllib, os, shutil, tarfile, multiprocessing, subprocess, sys, socket
+
+import urllib.request, urllib.parse, urllib.error, os, shutil, tarfile, multiprocessing, subprocess, sys, socket
 from color_text import ColorText as CT 
 
 
@@ -29,8 +29,8 @@ class Utils:
     @staticmethod
     def which(program):
         #from http://stackoverflow.com/questions/377017/test-if-executable-exists-in-python
-        def is_exe(fpath):
-            return os.path.isfile(fpath) and os.access(fpath, os.X_OK)
+        def is_exe(fnp):
+            return os.path.isfile(fnp) and os.access(fnp, os.X_OK)
     
         fpath, fname = os.path.split(program)
         if fpath:
@@ -42,58 +42,51 @@ class Utils:
                 exe_file = os.path.join(path, program)
                 if is_exe(exe_file):
                     return exe_file
-    
         return None
     
+    @staticmethod
+    def hasProgram(program):
+        whichOutput = Utils.which(program)
+        return None != whichOutput
+
     @staticmethod
     def run_in_dir(cmd, d):
         #print CT.boldBlack("here")
         cmd = "cd " + Utils.shellquote(d) + " && " + cmd + " && cd -"
         #print CT.boldBlack("newcmd")
-        print CT.boldGreen(cmd)
+        print(CT.boldGreen(cmd))
         Utils.run(cmd)
 
     @staticmethod
     def run(cmd):
-        # print CT.boldRed("before process")
         # from http://stackoverflow.com/a/4418193
         process = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        #print CT.boldRed("after process")
-        # Poll process for new output until finished
-        actualOutput = ""
+        #output, errors = process.communicate()
+        #sys.stdout.write(output.decode('utf-8'))
+        #sys.stdout.flush()
+        output = "";
         while True:
-            nextline = process.stdout.readline()
-            if nextline == '' and process.poll() != None:
-                break
-            sys.stdout.write(nextline)
-            actualOutput = actualOutput + nextline
-            sys.stdout.flush()
-
-        output = process.communicate()[0]
+          nextline = process.stdout.readline().decode('utf-8')
+          if nextline == '' and process.poll() != None:
+              break
+          sys.stdout.write(nextline)
+          output = output + nextline
+          sys.stdout.flush()
         exitCode = process.returncode
-        #print "exit code "  + CT.boldRed(str(exitCode))
         if (exitCode == 0):
-            return actualOutput
-        raise Exception(cmd, exitCode, actualOutput)
+            return output
+        raise Exception(cmd, exitCode, output)
 
     @staticmethod
     def runAndCapture(cmd):
-        # from http://stackoverflow.com/a/4418193
-        process = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        # Poll process for new output until finished
-        actualOutput = ""
-        while True:
-            nextline = process.stdout.readline()
-            if nextline == '' and process.poll() != None:
-                break
-            actualOutput = actualOutput + nextline
-        #this is suppose to capture the output but it isn't for some reason so capturing it with the above
-        output = process.communicate()[0]
-        exitCode = process.returncode
-        if (exitCode == 0):
-            return actualOutput
-            #return output
-        raise Exception(cmd, exitCode, actualOutput)
+      # from http://stackoverflow.com/a/4418193
+      process = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+      output, errors = process.communicate()
+      #this is suppose to capture the output but it isn't for some reason so capturing it with the above
+      exitCode = process.returncode
+      if (exitCode == 0):
+          return output.decode('utf-8')
+      raise Exception(cmd, exitCode, output.decode('utf-8'), errors)
 
     @staticmethod
     def shellquote(s):
@@ -106,47 +99,53 @@ class Utils:
 
     @staticmethod
     def mkdir(d):
-        '''mkdir if it doesn't already exist '''
+        """mkdir if it doesn't already exist """
         if not os.path.exists(d):
-            print CT.boldText("mkdir"), CT.boldGreen(d)
+            print(CT.boldText("mkdir"), CT.boldGreen(d))
             os.makedirs(d)
 
     @staticmethod
     def get_file(url, d):
-        '''get file from url and put it into directory d, return new name  '''
+        """get file from url and put it into directory d, return new name """
         fn = url.split('/')[-1]
         out_fnp = os.path.join(d, fn)
-        urllib.urlretrieve(url, out_fnp)
+        urllib.request.urlretrieve(url, out_fnp)
         return out_fnp
 
     @staticmethod
     def get_file_if_size_diff(url, d):
-        '''only download the file if it's needed, not completely fail proof since it is 
-        just a size check but fairly likely not to be the same for a difference '''
+        """only download the file if it's needed, not completely fail proof since it is
+        just a size check but fairly likely not to be the same for a difference """
         fn = url.split('/')[-1]
         out_fnp = os.path.join(d, fn)
-        net_file_size = int(urllib.urlopen(url).info()['Content-Length'])
-        if os.path.exists(out_fnp):
+        info = urllib.request.urlopen(url).info()
+        # raise if the url returns a web page instead of a file
+        if info.get_content_type() == "text/html":
+            raise Exception("Downloading " + url + " returned a web page instead of a file, the download link is probably dead")
+        # some servers don't send a Content-Length
+        net_file_size = int(info['Content-Length']) if info['Content-Length'] else None
+        # without a size to compare, always download
+        if os.path.exists(out_fnp) and net_file_size is not None:
             fn_size = os.path.getsize(out_fnp)
             if fn_size == net_file_size:
-                print "skipping download of", CT.boldGreen(fn)
+                print("skipping download of", CT.boldGreen(fn))
                 return out_fnp
             else:
-                print "files sizes differed:", "on disk:", fn_size, "from net:", net_file_size
-        print "retrieving", CT.boldGreen(fn), "from", CT.boldBlue(url)
-        urllib.urlretrieve(url, out_fnp)
+                print("files sizes differed:", "on disk:", fn_size, "from net:", net_file_size)
+        print("retrieving", CT.boldGreen(fn), "from", CT.boldBlue(url))
+        urllib.request.urlretrieve(url, out_fnp)
         return out_fnp
 
     @staticmethod
     def rm_rf(d):
-        '''remove directory forcibly'''
+        """remove directory forcibly"""
         if os.path.exists(d):
-            print CT.boldText("rm -rf"), CT.boldRed(d)
+            print(CT.boldText("rm -rf"), CT.boldRed(d))
             shutil.rmtree(d)
 
     @staticmethod
     def untar(fnp, d):
-        ''' un pack compressed file, guessing format based on extention '''
+        """ un pack compressed file, guessing format based on extension"""
         if fnp.endswith(".tar.gz"):
             tar = tarfile.open(fnp, "r:gz")
         elif fnp.endswith(".tgz"):
@@ -157,16 +156,39 @@ class Utils:
             tar = tarfile.open(fnp, "r")
         else:
             raise Exception("invalid file? " + fnp)
-        print "untarring", CT.boldGreen(fnp), "to", CT.boldBlue(d)
+        print("untarring", CT.boldGreen(fnp), "to", CT.boldBlue(d))
         tar.extractall(d)
         tar.close()
+        
+    @staticmethod
+    def getStrFromStrOrList(inputArg):
+        if isinstance(inputArg, list):
+            return str(inputArg[0])
+        elif not isinstance(inputArg, str):
+            return str(inputArg)
+        else:
+            return inputArg
+          
+        
 
     @staticmethod
     def clear_dir(d):
-        ''' forcibly delete directory and then re-make it''' 
+        """ forcibly delete directory and then re-make it"""
         Utils.rm_rf(d)
         Utils.mkdir(d)
-        
+
+    @staticmethod
+    def ensureLibDirectoryPresent(localInstallDir):
+        """
+            If a dynamic library's id isn't it's full path name and it isn't in the
+            dylib search path it won't be linked in properly, so will modify the id
+            of the libraries to be it's full name 
+        """
+        libDir = os.path.join(localInstallDir, "lib")
+        lib64Dir = os.path.join(localInstallDir, "lib64")
+        if os.path.exists(lib64Dir) and not os.path.exists(libDir):
+          os.symlink(lib64Dir, libDir)
+
     @staticmethod
     def fixDyLibOnMac(libDir):
         """
@@ -181,9 +203,9 @@ class Utils:
                 try:
                     cmd = "install_name_tool -id {full_libpath} {full_libpath}".format(full_libpath = os.path.abspath(fullFile))
                     Utils.run(cmd)
-                except Exception,e:
+                except Exception as e:
                     print (e)
-                    print ("Failed to fix dylib for {path}".format(path = os.path.abspath(fullFile)))
+                    print(("Failed to fix dylib for {path}".format(path = os.path.abspath(fullFile))))
             elif os.path.isdir(fullFile):
                 Utils.fixDyLibOnMac(fullFile)
 
