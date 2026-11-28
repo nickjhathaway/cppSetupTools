@@ -807,17 +807,22 @@ class Packages():
 
     def __muscle(self):
         name = "muscle"
-        buildCmd = "CC={CC} CXX={CXX} make -j {num_cores} && mkdir -p {local_dir}/bin && cp muscle {local_dir}/bin/"
-        url = "https://github.com/nickjhathaway/muscle.git"
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "3.8.31")
+        # built with scripts/etc/muscle/build_muscle5.sh
+        setUpDir = os.path.dirname(os.path.abspath(__file__))
+        buildScript = os.path.join(setUpDir, "scripts/etc/muscle/build_muscle5.sh")
+        buildCmd = "bash " + Utils.shellquote(buildScript) + " {CXX} {num_cores} {local_dir}"
+        url = "https://github.com/rcedgar/muscle.git"
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v5.3")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "v5.3"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "v5.3"
         else:
             refs = pack.getGitRefs(url)
             for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
@@ -826,20 +831,21 @@ class Packages():
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'wb') as output:
                 pickle.dump(pack, output, pickle.HIGHEST_PROTOCOL)
         return pack
-
     def __adapterremoval(self):
         name = "adapterremoval"
         buildCmd = "CC={CC} CXX={CXX} make -j {num_cores} && make -j {num_cores} install PREFIX={local_dir}"
         url = "https://github.com/MikkelSchubert/adapterremoval.git"
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v2.2.2")
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v2.3.2")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "v2.3.2"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "v2.3.2"
         else:
             refs = pack.getGitRefs(url)
             for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
@@ -854,15 +860,17 @@ class Packages():
         name = "bowtie2"
         url = "https://github.com/BenLangmead/bowtie2.git"
         buildCmd = "CC={CC} CXX={CXX} make -j {num_cores} && mkdir -p {local_dir}/bin && cp -r bowtie2* {local_dir}/bin/"
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v2.3.4.1")
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "v2.5.5")
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "v2.5.5"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "v2.5.5"
         else:
             refs = pack.getGitRefs(url)
             for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
@@ -876,17 +884,19 @@ class Packages():
         name = "flash"
         buildCmd = "CC={CC} CXX={CXX} ZLIBADDFLAGS make -j {num_cores} && mkdir -p {local_dir}/bin && cp flash {local_dir}/bin/"
         url = "https://github.com/nickjhathaway/flash.git"
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1.3")
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1.2.11")
         defaultZlibVersion = "1.3";
         zlibPack = self.__zlib()
         if self.args.noInternet:
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "1.2.11"
         elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
             with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
                 pack = pickle.load(inputPkl)
                 pack.defaultBuildCmd_ = buildCmd
+                pack.defaultVersion_ = "1.2.11"
         else:
             refs = pack.getGitRefs(url)
             for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
@@ -911,34 +921,22 @@ class Packages():
     def __lastz(self):
         name = "lastz"
         buildCmd = "sed -i.bak 's/-Werror//g' src/Makefile && CC={CC} CXX={CXX} make -j {num_cores} && mkdir -p {local_dir}/bin && cp src/lastz src/lastz_D {local_dir}/bin/"
-        # 1.03.73 is no longer published anywhere (its old baileylab.brown.edu and bx.psu.edu homes are gone)
         pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "1.04.52")
         pack.addVersion("https://github.com/lastz/lastz/archive/refs/tags/1.04.52.tar.gz", "1.04.52")
         return pack
 
     def __samtools(self):
         name = "samtools"
-        url = "https://github.com/samtools/samtools.git"
-        buildCmd = "git clone https://github.com/samtools/htslib.git && cd htslib && git checkout SAMVERSION && CC={CC} CXX={CXX} autoheader && autoconf  && cd .. && CC={CC} CXX={CXX} autoheader && autoconf &&  ./configure --prefix={local_dir} && make -j {num_cores} && make install "
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1.8")
-        if self.args.noInternet:
-            with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
-                pack.defaultBuildCmd_ = buildCmd
-        elif os.path.exists(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl')):
-            with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'rb') as inputPkl:
-                pack = pickle.load(inputPkl)
-                pack.defaultBuildCmd_ = buildCmd
-        else:
-            refs = pack.getGitRefs(url)
-            for ref in [b.replace("/", "__") for b in refs.branches] + refs.tags:
-                pack.addVersion(url, ref)
-                pack.versions_[ref].cmd_ = buildCmd.replace("SAMVERSION", ref)
-            Utils.mkdir(os.path.join(self.dirMaster_.cache_dir, name))
-            with open(os.path.join(self.dirMaster_.cache_dir, name, name + '.pkl'), 'wb') as output:
-                pickle.dump(pack, output, pickle.HIGHEST_PROTOCOL)
+        # built from the release tarball, which includes htslib; curses, bzip2, lzma and libcurl support are turned off
+        buildCmd = """CC={CC} CXX={CXX} ./configure --prefix={local_dir}
+            --without-curses --disable-bz2 --disable-lzma --disable-libcurl
+            && make -j {num_cores}
+            && make install"""
+        buildCmd = " ".join(buildCmd.split())
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "file", "1.25")
+        for ver in ["1.8", "1.21", "1.25"]:
+            pack.addVersion("https://github.com/samtools/samtools/releases/download/{v}/samtools-{v}.tar.bz2".format(v=ver), ver)
         return pack
-
     def __bcftools(self):
         name = "bcftools"
         buildCmd = "CC={CC} CXX={CXX} && make prefix={local_dir} -j {num_cores} && make prefix={local_dir} install "
