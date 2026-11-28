@@ -2373,7 +2373,7 @@ class Setup:
         else:
             if os.path.exists(bPath.build_sub_dir):
                 print("pulling from {url}".format(url=bPath.url))
-                pCmd = "git checkout master && git pull && git checkout " + packVer.nameVer_.version.replace("__", "/") + " && if [ -f .gitmodules ]; then git submodule init && git submodule update; fi"
+                pCmd = self.__gitFetchRefCmd(packVer)
                 try:
                     Utils.run_in_dir(pCmd, bPath.build_sub_dir)
                 except Exception as e:
@@ -2381,8 +2381,8 @@ class Setup:
                     print("failed to pull from {url}".format(url=bPath.url))
                     sys.exit(1)
             else:
-                cCmd = "git clone {url} {d}".format(url=bPath.url, d=bPath.build_sub_dir)
-                tagCmd = "git checkout {tag} && if [ -f .gitmodules ]; then git submodule init && git submodule update; fi ".format(tag=packVer.nameVer_.version.replace("__", "/"))
+                cCmd = self.__gitCloneRefCmd(packVer, bPath.url, Utils.shellquote(bPath.build_sub_dir))
+                tagCmd = "if [ -f .gitmodules ]; then git submodule init && git submodule update; fi "
                 try:
                     Utils.run(cCmd)
                     Utils.run_in_dir(tagCmd, bPath.build_sub_dir)
@@ -2438,14 +2438,32 @@ class Setup:
             untaredDir = os.listdir(os.path.dirname(bPath.local_dir))[0]
             os.rename(os.path.join(os.path.dirname(bPath.local_dir), untaredDir), bPath.local_dir)
         else:
-            cmd = "git clone {url} {d}".format(url=bPath.url, d=Utils.shellquote(bPath.local_dir))
-            tagCmd = "git checkout {tag} && if [ -f .gitmodules ]; then git submodule init && git submodule update; fi ".format(tag=packVer.nameVer_.version)
+            cmd = self.__gitCloneRefCmd(packVer, bPath.url, Utils.shellquote(bPath.local_dir))
+            tagCmd = "if [ -f .gitmodules ]; then git submodule init && git submodule update; fi "
             try:
                 Utils.run(cmd)
                 Utils.run_in_dir(tagCmd, bPath.local_dir)
             except:
                 print("failed to clone from {url}".format(url=bPath.url))
                 sys.exit(1)
+
+    # packages whose builds need their full git history (they work out their version from git tags)
+    fullHistoryPackages = {"mongoc", "mongocxx"}
+
+    def __gitCloneRefCmd(self, packVer, url, quotedDir):
+        """git clone command for packVer's tag (or branch), fetching only that commit unless the package needs full history"""
+        ref = packVer.nameVer_.version.replace("__", "/")
+        if packVer.nameVer_.name in self.fullHistoryPackages:
+            return "git clone {url} {d} && cd {d} && git checkout {ref}".format(url=url, d=quotedDir, ref=ref)
+        return "git clone --depth 1 --branch {ref} {url} {d}".format(url=url, d=quotedDir, ref=ref)
+
+    @staticmethod
+    def __gitFetchRefCmd(packVer):
+        """command, run in an existing clone, that fetches packVer's tag (or branch) and checks it out; a shallow clone
+        stays shallow"""
+        ref = packVer.nameVer_.version.replace("__", "/")
+        return ('git fetch $(if [ -f "$(git rev-parse --git-dir)/shallow" ]; then echo --depth 1; fi) origin ' + ref +
+                " && git checkout -q --detach FETCH_HEAD && if [ -f .gitmodules ]; then git submodule init && git submodule update; fi")
 
     def __defaultBuild(self, package, version, fromGitTag = True):
         pack = self.__package(package)
