@@ -518,7 +518,11 @@ class Packages():
             buildCmd = r"""sed -i.bak s/git:/http:/g .gitmodules && CC={CC} CXX={CXX} PKG_CONFIG_PATH=/usr/local/opt/openssl/lib/pkgconfig:$PKG_CONFIG_PATH LDFLAGS="$(echo $(pkg-config openssl --libs) | sed 's/-L/-Wl,-rpath,/g' | sed 's/lib\ .*/lib/g')" ./autogen.sh --enable-ssl --enable-sasl --prefix={local_dir}&& make -j {num_cores}  && make install"""
         else:
             buildCmd = r"""sed -i.bak s/git:/http:/g .gitmodules && CC={CC} CXX={CXX} LDFLAGS="$(echo $(pkg-config openssl --libs) | sed 's/-L/-Wl,-rpath,/g' | sed 's/lib\ .*/lib/g')" ./autogen.sh --enable-ssl --enable-sasl --prefix={local_dir} && make -j {num_cores}  && make install"""
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "1.3.3")
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", self.mongocDefaultVersion)
+        # the 1.x versions below are from 2016 and use autotools, they don't build with current compilers/OpenSSL 3;
+        # the 2.x versions (cmake) are set up by __addMongoc2Version
+        for ver in self.mongoc2Versions:
+            self.__addMongoc2Version(pack, url, ver)
         pack.addVersion(url, "1.3.3")
         pack.versions_["1.3.3"].additionalIncludePaths_.append(pack.versions_["1.3.3"].includePath_ + "/libmongoc-1.0")
         pack.versions_["1.3.3"].includePath_ = pack.versions_["1.3.3"].includePath_ + "/libbson-1.0"
@@ -553,7 +557,11 @@ class Packages():
         url = "https://github.com/mongodb/mongo-cxx-driver.git"
         name = "mongocxx"
         buildCmd = "cd build && PKG_CONFIG_PATH={external}/local/mongoc/{mongoc_ver}/mongoc/lib/pkgconfig/:PKG_CONFIG_PATH CC={CC} CXX={CXX} cmake -DCMAKE_BUILD_TYPE=Release -DLIBBSON_DIR={external}/local/mongoc/{mongoc_ver}/mongoc/ -DLIBMONGOC_DIR={external}/local/mongoc/{mongoc_ver}/mongoc/ -DCMAKE_INSTALL_PREFIX={local_dir} .. && make -j {num_cores} && make install"
-        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", "r3.0.1")
+        pack = CPPLibPackage(name, buildCmd, self.dirMaster_, "git", self.mongocxxDefaultVersion)
+        # the r3.x versions below are from 2016-2017 and pair with the unbuildable mongoc 1.x versions;
+        # the r4.x versions (cmake, C++17) are set up by __addMongocxx4Version
+        for ver, mongocVer in self.mongocxx4Versions.items():
+            self.__addMongocxx4Version(pack, url, ver, mongocVer)
         pack.addVersion(url, "r3.0.0", [LibNameVer("mongoc", "1.3.3")])
         pack.versions_["r3.0.0"].additionalIncludePaths_.append(pack.versions_["r3.0.0"].includePath_ + "/mongocxx/v_noabi")
         pack.versions_["r3.0.0"].includePath_ = pack.versions_["r3.0.0"].includePath_ + "/bsoncxx/v_noabi"
@@ -571,6 +579,47 @@ class Packages():
         pack.versions_["r3.1.0-rc0"].includePath_ = pack.versions_["r3.1.0-rc0"].includePath_ + "/bsoncxx/v_noabi"
         pack.versions_["r3.1.0-rc0"].additionalLdFlags_ = ["-lbsoncxx"]
         return pack
+
+    # mongo-c-driver 2.x versions that can be installed; each mongocxx r4.x version maps to the mongoc version it's
+    # built against (mongo-cxx-driver's CMakeLists.txt sets the minimum in MONGOC_REQUIRED_VERSION)
+    mongoc2Versions = ["2.5.10"]
+    mongocxx4Versions = {"r4.6.2": "2.5.10"}
+    mongocDefaultVersion = "2.5.10"
+    mongocxxDefaultVersion = "r4.6.2"
+
+    def __addMongoc2Version(self, pack, url, ver):
+        '''mongo-c-driver 2.x: cmake only, installs libbson2/libmongoc2 with headers in include/bson-<ver> and
+        include/mongoc-<ver>. TLS and SASL are auto-detected (Secure Transport on macOS, OpenSSL on Linux when its
+        headers are installed). snappy and zstd are turned off so the libraries don't pick up whatever happens to be
+        installed (e.g. Homebrew's); zlib compression is bundled.'''
+        pack.addVersion(url, ver)
+        packVer = pack.versions_[ver]
+        packVer.cmd_ = ("mkdir -p cmake-build && cd cmake-build && CC={CC} CXX={CXX} cmake -DCMAKE_BUILD_TYPE=Release"
+                        " -DENABLE_TESTS=OFF -DENABLE_EXAMPLES=OFF -DENABLE_STATIC=OFF -DENABLE_UNINSTALL=OFF"
+                        " -DENABLE_SNAPPY=OFF -DENABLE_ZSTD=OFF -DENABLE_CLIENT_SIDE_ENCRYPTION=OFF"
+                        " -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_PREFIX={local_dir} .. && make -j {num_cores} install")
+        baseInclude = packVer.includePath_
+        packVer.includePath_ = os.path.join(baseInclude, "bson-" + ver)
+        packVer.additionalIncludePaths_ = [os.path.join(baseInclude, "mongoc-" + ver)]
+        packVer.altLibName_ = "mongoc2"
+        packVer.additionalLdFlags_ = ["-lbson2"]
+
+    def __addMongocxx4Version(self, pack, url, ver, mongocVer):
+        '''mongo-cxx-driver r4.x: cmake, built as C++17 (so bsoncxx uses the std library's optional/string_view),
+        installs libbsoncxx1/libmongocxx1. BUILD_VERSION is passed so the version doesn't have to be worked out from
+        git tags.'''
+        pack.addVersion(url, ver, [LibNameVer("mongoc", mongocVer)])
+        packVer = pack.versions_[ver]
+        packVer.cmd_ = ("mkdir -p cmake-build && cd cmake-build && CC={CC} CXX={CXX} cmake -DCMAKE_BUILD_TYPE=Release"
+                        " -DCMAKE_CXX_STANDARD=17 -DBUILD_VERSION=" + ver.lstrip("r") +
+                        " -DENABLE_TESTS=OFF -DBUILD_TESTING=OFF -DENABLE_UNINSTALL=OFF -DCMAKE_INSTALL_LIBDIR=lib"
+                        " -DCMAKE_PREFIX_PATH={external}/local/mongoc/" + mongocVer + "/mongoc"
+                        " -DCMAKE_INSTALL_PREFIX={local_dir} .. && make -j {num_cores} install")
+        baseInclude = packVer.includePath_
+        packVer.includePath_ = os.path.join(baseInclude, "bsoncxx", "v_noabi")
+        packVer.additionalIncludePaths_ = [os.path.join(baseInclude, "mongocxx", "v_noabi"), baseInclude]
+        packVer.altLibName_ = "mongocxx1"
+        packVer.additionalLdFlags_ = ["-lbsoncxx1"]
 
     def __cppitertools(self):
         url = 'https://github.com/ryanhaining/cppitertools.git'
