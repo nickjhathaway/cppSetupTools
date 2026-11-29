@@ -20,4 +20,3 @@ complete -F _setUpPys parseHeader.py
 complete -F _setUpPys mapSrc.py
 complete -F _setUpPys genCppProject.py
 complete -F _setUpPys fileModAffect.py
-complete -F _setUpPys copySetUpFiles.py

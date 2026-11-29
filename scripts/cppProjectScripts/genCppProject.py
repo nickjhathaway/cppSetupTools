@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-import shutil, os, argparse, sys, stat, time
+import shutil, os, argparse, sys, stat, time, subprocess
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), "setUpScripts"))
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), "pyUtils"))
 from genFuncs import genHelper
@@ -79,18 +79,40 @@ def genReadme(projDir, projName, overwrite = False):
     if os.path.exists(readmeFilename) and not overwrite:
         raise Exception("File " + readmeFilename + "already exists")
     with open(readmeFilename, "w") as f:
-        f.write("#" + projName + "\n")
+        f.write("# " + projName + "\n")
+        f.write("cppSetupTools is a git submodule, so clone with --recursive (configure.py and setup.py fetch it too if it's missing)\n\n")
         f.write("run the following to configure and download libraries\n\n")
         f.write("```bash\n")
         f.write("./configure.py\n")
         f.write("./setup.py --compfile compfile.mk --outMakefile makefile-common.mk\n")
         f.write("```\n")
-        f.write("#Use already existing External directory\n\n")
+        f.write("# Use already existing External directory\n\n")
         f.write("```bash\n")
         f.write("./configure.py -externalLibDir [EXTERNAL_DIR]\n")
         f.write("./setup.py --compfile compfile.mk --outMakefile makefile-common.mk\n")
         f.write("```\n")
         
+
+def genGitignore(projDir):
+    with open(os.path.join(projDir, ".gitignore"), "w") as f:
+        for pattern in ["/external/", "/build/", "/bin/", "/lib/", "compfile.mk", "makefile-common.mk", "__pycache__/"]:
+            f.write(pattern + "\n")
+
+def newestSetupToolsTag(url):
+    """the newest v* tag on the cppSetupTools remote"""
+    out = subprocess.run(["git", "ls-remote", "--tags", "--refs", "--sort=-v:refname", url, "v*"],
+                         check=True, capture_output=True, text=True).stdout.split()
+    tags = [ref.replace("refs/tags/", "") for ref in out if ref.startswith("refs/tags/")]
+    if not tags:
+        raise Exception("no v* tags found at " + url + ", give one with --setupToolsRef")
+    return tags[0]
+
+def addSetupToolsSubmodule(projectOut, url, ref):
+    """git init the project and add cppSetupTools as a submodule checked out at ref"""
+    subprocess.run(["git", "init", "-q"], cwd=projectOut, check=True)
+    print(CT.boldBlack("adding cppSetupTools as a submodule from " + url + " at " + ref))
+    subprocess.run(["git", "submodule", "add", "-q", url, "cppSetupTools"], cwd=projectOut, check=True)
+    subprocess.run(["git", "checkout", "-q", ref], cwd=os.path.join(projectOut, "cppSetupTools"), check=True)
 
 def parse_args():
     parser = argparse.ArgumentParser()
@@ -102,6 +124,8 @@ def parse_args():
     parser.add_argument('--CXX', type=str, help = "c++ compiler")
     parser.add_argument('--externalLoc', type=str, help = "A location of a external lib where cpp libraries are already downlaoded")
     parser.add_argument('--neededLibs', type=str, help = "Libraries you want to install, e.g. boost:1_60_0")
+    parser.add_argument('--setupToolsUrl', type=str, default = "https://github.com/nickjhathaway/cppSetupTools.git", help = "url of cppSetupTools, added as a git submodule")
+    parser.add_argument('--setupToolsRef', type=str, help = "cppSetupTools tag (or other ref) to check out, defaults to the newest v* tag")
     
     return parser.parse_args()
 
@@ -111,7 +135,7 @@ def genCppProject(args):
         if args.overwrite:
             shutil.rmtree(projectOut)
         else:
-            raise Exception("Directory " + str(projectOut) + " already exists, use --overWrite to delete")
+            raise Exception("Directory " + str(projectOut) + " already exists, use --overwrite to delete")
     #create project dir
     os.mkdir(projectOut)
     #generate skeleton source code directory
@@ -138,16 +162,23 @@ def genCppProject(args):
             configFile.write(genHelper.mkConfigFileStr(outname, ""))
     #make executable
     os.chmod(os.path.join(projectOut, "configure.py"), stat.S_IXGRP | stat.S_IXOTH | stat.S_IXUSR | stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH | stat.S_IWUSR)
-    #determine this file's location to dtermine where to copy setup and make files to
+    #add cppSetupTools as a git submodule and write the setup.py that runs it
+    setupToolsRef = args.setupToolsRef if args.setupToolsRef else newestSetupToolsTag(args.setupToolsUrl)
+    addSetupToolsSubmodule(projectOut, args.setupToolsUrl, setupToolsRef)
+    with open(os.path.join(projectOut, "setup.py"), "w") as setupFile:
+        setupFile.write(genHelper.mkSetupFileStr())
+    os.chmod(os.path.join(projectOut, "setup.py"), stat.S_IXGRP | stat.S_IXOTH | stat.S_IXUSR | stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH | stat.S_IWUSR)
+    #copy the Makefile
     exFrom = os.path.abspath(os.path.dirname(__file__))
-    cpSetUpCmd = exFrom + "/copySetUpFiles.py -from " + exFrom + "/../../ -to " + projectOut
-    print(CT.boldBlack(cpSetUpCmd))
-    Utils.run(cpSetUpCmd)
     cpMakefilesCmd = "cp " + exFrom + "/../cppMakefiles/Makefile " + projectOut
     print(CT.boldBlack(cpMakefilesCmd))
     Utils.run(cpMakefilesCmd)
-    #generate README.md
+    #generate README.md and .gitignore
     genReadme(projectOut, args.projName)
+    genGitignore(projectOut)
+    #stage everything, the first commit is left to you
+    subprocess.run(["git", "add", "-A"], cwd=projectOut, check=True)
+    print(CT.boldGreen("created " + projectOut + " with cppSetupTools " + setupToolsRef + " as a submodule, staged but not committed"))
     
 if __name__ == "__main__":
     args = parse_args()

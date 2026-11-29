@@ -4,7 +4,6 @@ import shutil, os, argparse, sys, stat, time, platform
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(__file__)), "pyUtils"))
 from utils import Utils
 from color_text import ColorText as CT
-from shutil import ignore_patterns
 
 
 class ProjectUpdater():
@@ -62,55 +61,6 @@ class ProjectUpdater():
         for d in nonExistent:
             print(CT.cyan + os.path.basename(d) + " doesn't exist in " + self.projectDir + ", skipped" + CT.reset)
             
-    def copyDir(self, src, dist, overWrite):
-        if(os.path.exists(dist)):
-            if(overWrite):
-                shutil.rmtree(dist)
-            else:
-                raise Exception( "Error, directory " + str(dist) + " already exist, set overwrite to overwrite dir")
-        shutil.copytree(src, dist, ignore=ignore_patterns('*.pyc', '*~', '.*'))
-    
-    def copySetUp(self, distDir, overWrite=False):
-        if not os.path.exists(distDir):
-            print(CT.boldGreen(distDir) + CT.boldRed(" doesn't exist skipping"))
-            return
-        if os.path.exists(os.path.join(distDir, "setup.py")) and not overWrite:
-            raise Exception("Error, file " + os.path.join(distDir, "setup.py") + " already exist, use --overWrite overwrite setup.py")
-        shutil.copy(os.path.join(self.setupFrom, "setup.py"), os.path.join(distDir, "setup.py"))    
-        self.copyDir(os.path.join(self.setupFrom ,"scripts"), os.path.join(distDir,"scripts"), overWrite)
-    
-    def copySetUpToSub(self, distDir, overWrite=False):
-        distDir = os.path.join(self.projectDir, distDir)
-        self.copySetUp(distDir, overWrite)
-    
-    def copySetUpToMain(self, overWrite=False):
-        distDir = self.projectDir
-        self.copySetUp(distDir, overWrite)
-        
-    def copyMakefile(self, distDir, overWrite=False):
-        distDir = os.path.join(self.projectDir, distDir)
-        if not os.path.exists(distDir):
-            print(CT.boldGreen(distDir) + CT.boldRed(" doesn't exist skipping"))
-            return
-        if os.path.exists(os.path.join(distDir, "Makefile")) and not overWrite:
-            raise Exception("Error, file " + os.path.join(distDir, "Makefile") + " already exist, use --overWrite overwrite Makefile")
-        shutil.copy(os.path.join(self.setupFrom, "scripts/cppMakefiles/Makefile"), os.path.join(distDir, "Makefile"))
-    
     def reatchHeadAndPull(self, subModuleDir, branch):
         cmds = "cd " + os.path.join(self.projectDir, subModuleDir) + " && git checkout " + branch + " && git pull"
         Utils.run(cmds)
-    
-    def reatchHeadCommitPush(self, subModuleDir, branch, commitMessage):
-        try:
-            self.reatchHeadAndPull(subModuleDir, branch)
-        except Exception as excp:
-            print("Failed to reatch head and pull for " + subModuleDir + ":" + branch)
-            raise(excp)
-        cmds = "cd " + os.path.join(self.projectDir, subModuleDir) + " && git commit -a -m \"" + commitMessage + "\" && git push"
-        try:
-            Utils.run(cmds)
-        except Exception as pushExcep:
-            print("Failed to commit and push for " + subModuleDir + ":" + branch)
-            raise(pushExcep)
-        
-   
