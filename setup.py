@@ -119,6 +119,7 @@ class CPPLibPackageVersion():
         self.libName_ = name
         self.altLibName_ = ""
         self.cmd_ = ""
+        self.isCommit_ = False # set when the version was asked for by commit (name:version:commit)
 
 
     def getDownloadUrl(self):
@@ -2303,6 +2304,7 @@ class Setup:
 
         if "" != commit:
             pack.versions_[version].nameVer_ = LibNameVer(name, commit)
+            pack.versions_[version].isCommit_ = True
             commit_local_dir = os.path.join(self.dirMaster_.install_dir, name, commit, name)
             commit_build_dir = os.path.join(self.dirMaster_.ext_build, name, commit)
             commit_build_sub_dir = os.path.join(self.dirMaster_.ext_build, name, commit, name)
@@ -2499,20 +2501,38 @@ class Setup:
     # packages whose builds need their full git history (they work out their version from git tags)
     fullHistoryPackages = {"mongoc", "mongocxx"}
 
+    @staticmethod
+    def __commitRefKind(packVer):
+        """"full" if packVer was asked for by a full 40-character commit hash, "short" if by an abbreviated one, else ""
+        (a tag or branch)"""
+        if not getattr(packVer, "isCommit_", False):
+            return ""
+        ref = packVer.nameVer_.version
+        return "full" if re.fullmatch(r"[0-9a-fA-F]{40}", ref) else "short"
+
     def __gitCloneRefCmd(self, packVer, url, quotedDir):
-        """git clone command for packVer's tag (or branch), fetching only that commit unless the package needs full history"""
+        """git clone command for packVer's tag, branch or commit, fetching only that commit unless the package needs
+        full history or the commit is abbreviated (a remote can only be asked for a commit by its full hash)"""
         ref = packVer.nameVer_.version.replace("__", "/")
-        if packVer.nameVer_.name in self.fullHistoryPackages:
-            return "git clone {url} {d} && cd {d} && git checkout {ref}".format(url=url, d=quotedDir, ref=ref)
+        commitKind = self.__commitRefKind(packVer)
+        if packVer.nameVer_.name in self.fullHistoryPackages or "short" == commitKind:
+            return "git clone {url} {d} && cd {d} && git checkout -q --detach {ref}".format(url=url, d=quotedDir, ref=ref)
+        if "full" == commitKind:
+            # git clone --branch only takes tags and branches
+            return ("git init -q {d} && cd {d} && git remote add origin {url} && git fetch --depth 1 origin {ref} "
+                    "&& git checkout -q --detach FETCH_HEAD").format(url=url, d=quotedDir, ref=ref)
         return "git clone --depth 1 --branch {ref} {url} {d}".format(url=url, d=quotedDir, ref=ref)
 
-    @staticmethod
-    def __gitFetchRefCmd(packVer):
-        """command, run in an existing clone, that fetches packVer's tag (or branch) and checks it out; a shallow clone
-        stays shallow"""
+    def __gitFetchRefCmd(self, packVer):
+        """command, run in an existing clone, that fetches packVer's tag, branch or commit and checks it out; a shallow
+        clone stays shallow, except that an abbreviated commit needs the full history"""
         ref = packVer.nameVer_.version.replace("__", "/")
+        submoduleCmd = " && if [ -f .gitmodules ]; then git submodule init && git submodule update; fi"
+        if "short" == self.__commitRefKind(packVer):
+            return ('git fetch $(if [ -f "$(git rev-parse --git-dir)/shallow" ]; then echo --unshallow; fi) origin' +
+                    " && git checkout -q --detach " + ref + submoduleCmd)
         return ('git fetch $(if [ -f "$(git rev-parse --git-dir)/shallow" ]; then echo --depth 1; fi) origin ' + ref +
-                " && git checkout -q --detach FETCH_HEAD && if [ -f .gitmodules ]; then git submodule init && git submodule update; fi")
+                " && git checkout -q --detach FETCH_HEAD" + submoduleCmd)
 
     def __defaultBuild(self, package, version, fromGitTag = True):
         pack = self.__package(package)
